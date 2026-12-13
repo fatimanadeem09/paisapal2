@@ -1,0 +1,82 @@
+@page "/"
+@inject IReportService ReportService
+@inject ITransactionService TransactionService
+
+<PageTitle>Dashboard | PaisaPal</PageTitle>
+
+<div class="transactions-page">
+    <div class="page-heading">
+        <div>
+            <h1>Dashboard</h1>
+            <p>Overview of your current month finances and recent activity.</p>
+        </div>
+    </div>
+
+    <div class="transaction-summary">
+        <div class="summary-box">
+            <span>Income (This Month)</span>
+            <h2 class="income-text">Rs. @summary.TotalIncome.ToString("N0")</h2>
+        </div>
+        <div class="summary-box">
+            <span>Expenses (This Month)</span>
+            <h2 class="expense-text">Rs. @summary.TotalExpenses.ToString("N0")</h2>
+        </div>
+        <div class="summary-box">
+            <span>Balance</span>
+            <h2>Rs. @summary.Balance.ToString("N0")</h2>
+        </div>
+        <div class="summary-box">
+            <span>Transactions</span>
+            <h2>@summary.TransactionCount</h2>
+        </div>
+    </div>
+
+    <div class="transaction-list">
+        <div class="list-heading">
+            <h3>Recent Transactions</h3>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in recentTransactions)
+                {
+                    <tr>
+                        <td>@item.Title</td>
+                        <td>@item.Category</td>
+                        <td>@item.Date.ToString("dd MMM yyyy")</td>
+                        <td>@item.Type</td>
+                        <td class="@(item.Type == "Income" ? "income-text" : "expense-text")">
+                            @(item.Type == "Income" ? "+" : "-") Rs. @item.Amount.ToString("N0")
+                        </td>
+                    </tr>
+                }
+                @if (!recentTransactions.Any())
+                {
+                    <tr>
+                        <td colspan="5">No transactions yet. Add your first transaction from the Transactions tab!</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private DashboardSummary summary = new();
+    private List<Transaction> recentTransactions = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        summary = await ReportService.GetSummaryAsync();
+        var all = await TransactionService.GetAllAsync();
+        recentTransactions = all.Take(5).ToList();
+    }
+}

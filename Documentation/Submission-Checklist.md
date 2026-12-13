@@ -1,0 +1,11 @@
+# PaisaPal Submission Checklist
+- [ ] Build the Visual Studio solution successfully.
+- [ ] Confirm LocalDB connects to the existing `PaisaPalDb`.
+- [ ] Confirm Transactions, Categories, Budgets, and SavingsGoals tables exist.
+- [ ] Test transaction add/list/delete.
+- [ ] Test budgets and savings goals.
+- [ ] Test reports and dashboard.
+- [ ] Test backend API endpoints.
+- [ ] Upload complete solution to GitHub.
+- [ ] Complete the group member contribution table.
+- [ ] Record a 5–8 minute narrated demonstration with every member speaking.

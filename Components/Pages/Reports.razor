@@ -1,0 +1,66 @@
+@page "/reports"
+@inject IReportService ReportService
+
+<PageTitle>Reports | PaisaPal</PageTitle>
+
+<div class="transactions-page">
+    <div class="page-heading">
+        <div>
+            <h1>Monthly Reports</h1>
+            <p>Spending breakdown for the current month.</p>
+        </div>
+    </div>
+
+    <div class="transaction-summary">
+        <div class="summary-box">
+            <span>This Month Income</span>
+            <h2 class="income-text">Rs. @summary.TotalIncome.ToString("N0")</h2>
+        </div>
+        <div class="summary-box">
+            <span>This Month Expenses</span>
+            <h2 class="expense-text">Rs. @summary.TotalExpenses.ToString("N0")</h2>
+        </div>
+        <div class="summary-box">
+            <span>Net Balance</span>
+            <h2>Rs. @summary.Balance.ToString("N0")</h2>
+        </div>
+    </div>
+
+    <div class="transaction-list">
+        <h3>Expenses by Category (Current Month)</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Spent Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var kvp in expenseByCategory.OrderByDescending(x => x.Value))
+                {
+                    <tr>
+                        <td>@kvp.Key</td>
+                        <td>Rs. @kvp.Value.ToString("N0")</td>
+                    </tr>
+                }
+                @if (!expenseByCategory.Any())
+                {
+                    <tr>
+                        <td colspan="2">No expenses recorded this month.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private DashboardSummary summary = new();
+    private Dictionary<string, decimal> expenseByCategory = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        summary = await ReportService.GetSummaryAsync();
+        expenseByCategory = await ReportService.GetExpenseByCategoryAsync();
+    }
+}

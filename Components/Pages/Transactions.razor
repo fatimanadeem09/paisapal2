@@ -1,0 +1,192 @@
+@page "/transactions"
+@inject ITransactionService TransactionService
+
+<PageTitle>Transactions | PaisaPal</PageTitle>
+
+<div class="transactions-page">
+    <div class="page-heading">
+        <div>
+            <h1>Transactions</h1>
+            <p>Manage your income and expenses.</p>
+        </div>
+        <button class="add-button" @onclick="ShowForm">+ Add Transaction</button>
+    </div>
+
+    @if (showForm)
+    {
+        <div class="transaction-form">
+            <h3>Add New Transaction</h3>
+            <div class="form-grid">
+                <div>
+                    <label>Title</label>
+                    <input @bind="newTransaction.Title" placeholder="e.g. Lunch, Salary" />
+                </div>
+                <div>
+                    <label>Amount</label>
+                    <input type="number" step="0.01" @bind="newTransaction.Amount" />
+                </div>
+                <div>
+                    <label>Type</label>
+                    <select @bind="newTransaction.Type">
+                        <option value="Expense">Expense</option>
+                        <option value="Income">Income</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Category</label>
+                    <select @bind="newTransaction.Category">
+                        @foreach (var category in Categories)
+                        {
+                            <option value="@category">@category</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label>Date</label>
+                    <input type="date" @bind="dateValue" @bind:format="yyyy-MM-dd" />
+                </div>
+                <div>
+                    <label>Description</label>
+                    <input @bind="newTransaction.Description" placeholder="Optional note" />
+                </div>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(errorMessage))
+            {
+                <p class="error-message">@errorMessage</p>
+            }
+            <div class="form-actions">
+                <button class="save-button" @onclick="AddTransaction">Save</button>
+                <button class="cancel-button" @onclick="HideForm">Cancel</button>
+            </div>
+        </div>
+    }
+
+    <div class="transaction-summary">
+        <div class="summary-box">
+            <span>Total Income</span>
+            <h2 class="income-text">Rs. @TotalIncome.ToString("N0")</h2>
+        </div>
+        <div class="summary-box">
+            <span>Total Expenses</span>
+            <h2 class="expense-text">Rs. @TotalExpenses.ToString("N0")</h2>
+        </div>
+        <div class="summary-box">
+            <span>Balance</span>
+            <h2>Rs. @Balance.ToString("N0")</h2>
+        </div>
+    </div>
+
+    <div class="transaction-list">
+        <div class="list-heading">
+            <h3>All Transactions</h3>
+            <input class="search-input" placeholder="Search by title or category..." @bind="searchText" @bind:event="oninput" />
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Amount</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in FilteredTransactions)
+                {
+                    <tr>
+                        <td>@item.Title</td>
+                        <td>@item.Category</td>
+                        <td>@item.Date.ToString("dd MMM yyyy")</td>
+                        <td>@item.Type</td>
+                        <td class="@(item.Type == "Income" ? "income-text" : "expense-text")">
+                            @(item.Type == "Income" ? "+" : "-") Rs. @item.Amount.ToString("N0")
+                        </td>
+                        <td>
+                            <button class="delete-button" @onclick="() => DeleteTransaction(item.Id)">Delete</button>
+                        </td>
+                    </tr>
+                }
+                @if (!FilteredTransactions.Any())
+                {
+                    <tr>
+                        <td colspan="6">No transactions found.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private List<Transaction> transactions = new();
+    private Transaction newTransaction = new();
+    private readonly string[] Categories =
+    {
+        "Food", "Transport", "Shopping", "Bills",
+        "Education", "Salary", "Pocket Money", "Other"
+    };
+    private DateTime dateValue = DateTime.Today;
+    private string searchText = "";
+    private string errorMessage = "";
+    private bool showForm;
+
+    private decimal TotalIncome => transactions.Where(t => t.Type == "Income").Sum(t => t.Amount);
+    private decimal TotalExpenses => transactions.Where(t => t.Type == "Expense").Sum(t => t.Amount);
+    private decimal Balance => TotalIncome - TotalExpenses;
+
+    private IEnumerable<Transaction> FilteredTransactions =>
+        transactions.Where(t =>
+            t.Title.Contains(searchText, StringComparison.OrdinalIgnoreCase)
+            || t.Category.Contains(searchText, StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTransactions();
+    }
+
+    private async Task LoadTransactions()
+    {
+        transactions = await TransactionService.GetAllAsync();
+    }
+
+    private void ShowForm()
+    {
+        newTransaction = new Transaction();
+        dateValue = DateTime.Today;
+        errorMessage = "";
+        showForm = true;
+    }
+
+    private void HideForm()
+    {
+        showForm = false;
+    }
+
+    private async Task AddTransaction()
+    {
+        if (string.IsNullOrWhiteSpace(newTransaction.Title))
+        {
+            errorMessage = "Enter transaction title.";
+            return;
+        }
+        if (newTransaction.Amount <= 0)
+        {
+            errorMessage = "Amount must be greater than zero.";
+            return;
+        }
+
+        newTransaction.Date = dateValue;
+        await TransactionService.AddAsync(newTransaction);
+        showForm = false;
+        errorMessage = "";
+        await LoadTransactions();
+    }
+
+    private async Task DeleteTransaction(int id)
+    {
+        await TransactionService.DeleteAsync(id);
+        await LoadTransactions();
+    }
+}

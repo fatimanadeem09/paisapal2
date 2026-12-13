@@ -1,0 +1,34 @@
+@page "/settings"
+
+<PageTitle>Settings | PaisaPal</PageTitle>
+
+<div class="transactions-page">
+    <div class="page-heading">
+        <div>
+            <h1>Settings</h1>
+            <p>Application preferences and database information.</p>
+        </div>
+    </div>
+
+    <div class="transaction-form">
+        <h3>Display Preferences</h3>
+        <div class="form-grid">
+            <div>
+                <label>Currency</label>
+                <input value="PKR (Rs.)" readonly />
+            </div>
+            <div>
+                <label>Theme Mode</label>
+                <select @bind="theme">
+                    <option value="Light">Light</option>
+                    <option value="Dark">Dark</option>
+                </select>
+            </div>
+        </div>
+        <p class="status-message">Selected Theme: <strong>@theme</strong></p>
+    </div>
+</div>
+
+@code {
+    private string theme = "Light";
+}
